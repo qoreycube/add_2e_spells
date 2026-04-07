@@ -1,0 +1,18 @@
+{
+  "name": "vodabois-2espells-react",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "copy-assets": "bash ../scripts/copy_assets_to_react.sh"
+  },
+  "dependencies": {
+    "react": "18.2.0",
+    "react-dom": "18.2.0"
+  },
+  "devDependencies": {
+    "vite": "^5.0.0"
+  }
+}

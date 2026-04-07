@@ -1,0 +1,100 @@
+import React, { useEffect, useMemo, useState } from 'react'
+import SpellRow from './components/SpellRow'
+
+async function fetchJson(path){
+  const res = await fetch(path)
+  if(!res.ok) throw new Error('Failed to load '+path)
+  return res.json()
+}
+
+export default function App(){
+  // theme (dark | light)
+  const [theme, setTheme] = useState(() => {
+    try{
+      return localStorage.getItem('theme') || 'dark'
+    }catch(e){ return 'dark' }
+  })
+
+  useEffect(()=>{
+    try{ localStorage.setItem('theme', theme) }catch(e){}
+    document.documentElement.setAttribute('data-theme', theme)
+  },[theme])
+
+  const [wizard, setWizard] = useState([])
+  const [priest, setPriest] = useState([])
+  const [q, setQ] = useState('')
+  const [level, setLevel] = useState('all')
+  const [klass, setKlass] = useState('all')
+
+  useEffect(()=>{
+    let mounted = true
+    Promise.all([fetchJson('/assets/WizardSpells.json'), fetchJson('/assets/PriestSpells.json')])
+      .then(([w,p])=>{
+        if(!mounted) return
+        setWizard(w.map(s=>({...s, class:'Wizard'})))
+        setPriest(p.map(s=>({...s, class:'Priest'})))
+      })
+      .catch(err=>console.error(err))
+    return ()=>{ mounted = false }
+  },[])
+
+  const all = useMemo(()=> [...wizard, ...priest], [wizard,priest])
+
+  const levels = useMemo(()=>{
+    return Array.from(new Set(all.map(s=>s.lvl).filter(Boolean))).sort((a,b)=>a-b)
+  },[all])
+
+  const filtered = useMemo(()=>{
+    return all.filter(s=>{
+      if(klass!=='all' && s.class!==klass) return false
+      if(level!=='all' && String(s.lvl)!==String(level)) return false
+      if(!q) return true
+      const hay = (s.name+' '+(s.description||'')+' '+(s.schools||'')).toLowerCase()
+      return hay.includes(q.toLowerCase())
+    })
+  },[all,klass,level,q])
+
+  return (
+    <div className="app">
+      <button
+        className="theme-toggle"
+        onClick={() => setTheme(prev => prev === 'dark' ? 'light' : 'dark')}
+        aria-label="Toggle theme"
+      >
+        {theme === 'dark' ? '☀️' : '🌙'}
+      </button>
+
+      <div className="controls">
+        <h1>AD&D 2e Spells</h1>
+      </div>
+      <div className="controls filter-row">
+        <label>
+          <select id="classFilter" value={klass} onChange={e=>setKlass(e.target.value)}>
+            <option value="all">All Classes</option>
+            <option value="Priest">Priest</option>
+            <option value="Wizard">Wizard</option>
+          </select>
+        </label>
+        <label>
+          <select id="levelFilter" value={level} onChange={e=>setLevel(e.target.value)}>
+            <option value="all">All Levels</option>
+            {levels.map(l=> <option key={l} value={l}>Level {l}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="controls">
+        <input id="search" placeholder="Search spells or description..." value={q} onChange={e=>setQ(e.target.value)} />
+      </div>
+
+      <main>
+        <div id="status">Showing {filtered.length} spells</div>
+        <div className="list">
+          {filtered.map(s=> <SpellRow key={s.name + '|' + s.class} spell={s} />)}
+        </div>
+      </main>
+      <footer className="site-footer">
+        <div>Spell data mirrored from <a href="https://vodabois.fi/2eSpells/" target="_blank" rel="noreferrer">vodabois.fi</a></div>
+      </footer>
+    </div>
+  )
+}
