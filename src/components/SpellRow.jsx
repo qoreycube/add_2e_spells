@@ -9,7 +9,7 @@ function MetaItem({label, value}){
   )
 }
 
-export default function SpellRow({spell}){
+export default function SpellRow({spell, index}){
   const [open, setOpen] = useState(false)
   // normalize components typo if present
   const components = spell.components || spell.componenets || ''
@@ -17,7 +17,8 @@ export default function SpellRow({spell}){
   return (
     <div className={"row" + (open? ' open':'')}>
       <div className="row-header" onClick={()=>setOpen(o=>!o)}>
-        <div className="title">{spell.name}</div>
+        <div className="index">{index}.</div>
+        <div className="name">{spell.name}</div>
         <div className="meta">{spell.class} — lvl {spell.lvl}</div>
       </div>
       <div className="row-body">

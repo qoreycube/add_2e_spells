@@ -25,7 +25,6 @@ export default function App(){
   const [q, setQ] = useState('')
   const [level, setLevel] = useState('all')
   const [klass, setKlass] = useState('all')
-
   useEffect(()=>{
     let mounted = true
     Promise.all([fetchJson('/assets/WizardSpells.json'), fetchJson('/assets/PriestSpells.json')])
@@ -45,12 +44,20 @@ export default function App(){
   },[all])
 
   const filtered = useMemo(()=>{
-    return all.filter(s=>{
+    const results = all.filter(s=>{
       if(klass!=='all' && s.class!==klass) return false
       if(level!=='all' && String(s.lvl)!==String(level)) return false
       if(!q) return true
       const hay = (s.name+' '+(s.description||'')+' '+(s.schools||'')).toLowerCase()
       return hay.includes(q.toLowerCase())
+    })
+    return results.sort((a,b)=>{
+      const la = Number.isFinite(Number(a.lvl)) ? Number(a.lvl) : Infinity
+      const lb = Number.isFinite(Number(b.lvl)) ? Number(b.lvl) : Infinity
+      if(la !== lb) return la - lb
+      const na = String(a.name || '').trim()
+      const nb = String(b.name || '').trim()
+      return na.localeCompare(nb, undefined, { sensitivity: 'base' })
     })
   },[all,klass,level,q])
 
@@ -89,7 +96,7 @@ export default function App(){
       <main>
         <div id="status">Showing {filtered.length} spells</div>
         <div className="list">
-          {filtered.map(s=> <SpellRow key={s.name + '|' + s.class} spell={s} />)}
+          {filtered.map((s,i)=> <SpellRow key={s.name + '|' + s.class} spell={s} index={i+1} />)}
         </div>
       </main>
       <footer className="site-footer">
