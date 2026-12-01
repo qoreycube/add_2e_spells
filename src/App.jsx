@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import SpellRow from './components/SpellRow'
+import SchoolPicker from './components/SchoolPicker'
 import { CORE_SCHOOLS, parseSchools } from './schools'
 
 async function fetchJson(path){
@@ -26,7 +27,7 @@ export default function App(){
   const [q, setQ] = useState('')
   const [level, setLevel] = useState('all')
   const [klass, setKlass] = useState('all')
-  const [school, setSchool] = useState('all')
+  const [schools, setSchools] = useState([])
   useEffect(()=>{
     let mounted = true
     Promise.all([fetchJson('/assets/WizardSpells.json'), fetchJson('/assets/PriestSpells.json')])
@@ -56,7 +57,8 @@ export default function App(){
     const results = all.filter(s=>{
       if(klass!=='all' && s.class!==klass) return false
       if(level!=='all' && String(s.lvl)!==String(level)) return false
-      if(school!=='all' && !s.schoolList.includes(school)) return false
+      // A spell matches when it belongs to any of the picked schools.
+      if(schools.length && !s.schoolList.some(n=>schools.includes(n))) return false
       if(!q) return true
       const hay = (s.name+' '+(s.description||'')+' '+(s.schools||'')).toLowerCase()
       return hay.includes(q.toLowerCase())
@@ -69,7 +71,7 @@ export default function App(){
       const nb = String(b.name || '').trim()
       return na.localeCompare(nb, undefined, { sensitivity: 'base' })
     })
-  },[all,klass,level,school,q])
+  },[all,klass,level,schools,q])
 
   return (
     <div className="app">
@@ -98,19 +100,7 @@ export default function App(){
             {levels.map(l=> <option key={l} value={l}>Level {l}</option>)}
           </select>
         </label>
-        <label className="school-filter">
-          <select id="schoolFilter" value={school} onChange={e=>setSchool(e.target.value)}>
-            <option value="all">All Schools</option>
-            <optgroup label="Schools">
-              {CORE_SCHOOLS.map(n=> <option key={n} value={n}>{n}</option>)}
-            </optgroup>
-            {otherSchools.length > 0 && (
-              <optgroup label="Other schools">
-                {otherSchools.map(n=> <option key={n} value={n}>{n}</option>)}
-              </optgroup>
-            )}
-          </select>
-        </label>
+        <SchoolPicker core={CORE_SCHOOLS} other={otherSchools} selected={schools} onChange={setSchools} />
       </div>
       <div className="controls">
         <input id="search" placeholder="Search spells or description..." value={q} onChange={e=>setQ(e.target.value)} />
