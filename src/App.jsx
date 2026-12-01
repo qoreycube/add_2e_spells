@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import SpellRow from './components/SpellRow'
+import { CORE_SCHOOLS, parseSchools } from './schools'
 
 async function fetchJson(path){
   const res = await fetch(path)
@@ -25,13 +26,14 @@ export default function App(){
   const [q, setQ] = useState('')
   const [level, setLevel] = useState('all')
   const [klass, setKlass] = useState('all')
+  const [school, setSchool] = useState('all')
   useEffect(()=>{
     let mounted = true
     Promise.all([fetchJson('/assets/WizardSpells.json'), fetchJson('/assets/PriestSpells.json')])
       .then(([w,p])=>{
         if(!mounted) return
-        setWizard(w.map(s=>({...s, class:'Wizard'})))
-        setPriest(p.map(s=>({...s, class:'Priest'})))
+        setWizard(w.map(s=>({...s, class:'Wizard', schoolList: parseSchools(s.schools)})))
+        setPriest(p.map(s=>({...s, class:'Priest', schoolList: parseSchools(s.schools)})))
       })
       .catch(err=>console.error(err))
     return ()=>{ mounted = false }
@@ -43,10 +45,18 @@ export default function App(){
     return Array.from(new Set(all.map(s=>s.lvl).filter(Boolean))).sort((a,b)=>a-b)
   },[all])
 
+  // The core schools always come first; anything else found in the data
+  // (Tome of Magic schools, elemental schools...) goes in a second group.
+  const otherSchools = useMemo(()=>{
+    const found = new Set(all.flatMap(s=>s.schoolList))
+    return [...found].filter(n=>!CORE_SCHOOLS.includes(n)).sort((a,b)=>a.localeCompare(b))
+  },[all])
+
   const filtered = useMemo(()=>{
     const results = all.filter(s=>{
       if(klass!=='all' && s.class!==klass) return false
       if(level!=='all' && String(s.lvl)!==String(level)) return false
+      if(school!=='all' && !s.schoolList.includes(school)) return false
       if(!q) return true
       const hay = (s.name+' '+(s.description||'')+' '+(s.schools||'')).toLowerCase()
       return hay.includes(q.toLowerCase())
@@ -59,7 +69,7 @@ export default function App(){
       const nb = String(b.name || '').trim()
       return na.localeCompare(nb, undefined, { sensitivity: 'base' })
     })
-  },[all,klass,level,q])
+  },[all,klass,level,school,q])
 
   return (
     <div className="app">
@@ -86,6 +96,19 @@ export default function App(){
           <select id="levelFilter" value={level} onChange={e=>setLevel(e.target.value)}>
             <option value="all">All Levels</option>
             {levels.map(l=> <option key={l} value={l}>Level {l}</option>)}
+          </select>
+        </label>
+        <label className="school-filter">
+          <select id="schoolFilter" value={school} onChange={e=>setSchool(e.target.value)}>
+            <option value="all">All Schools</option>
+            <optgroup label="Schools">
+              {CORE_SCHOOLS.map(n=> <option key={n} value={n}>{n}</option>)}
+            </optgroup>
+            {otherSchools.length > 0 && (
+              <optgroup label="Other schools">
+                {otherSchools.map(n=> <option key={n} value={n}>{n}</option>)}
+              </optgroup>
+            )}
           </select>
         </label>
       </div>

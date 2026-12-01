@@ -9,6 +9,19 @@ function MetaItem({label, value}){
   )
 }
 
+// Comma-separated schools, allowed to wrap after a slash so names like
+// "Conjuration/Summoning" fit the narrow meta boxes on phones.
+function SchoolList({schools}){
+  return schools.map((name, n) => (
+    <React.Fragment key={name}>
+      {n > 0 && ', '}
+      {name.split('/').map((part, i, parts) => (
+        <React.Fragment key={i}>{part}{i < parts.length - 1 && <>/<wbr /></>}</React.Fragment>
+      ))}
+    </React.Fragment>
+  ))
+}
+
 export default function SpellRow({spell, index}){
   const [open, setOpen] = useState(false)
   // normalize components typo if present
@@ -24,7 +37,7 @@ export default function SpellRow({spell, index}){
       <div className="row-body">
         <div className="meta-table">
           { spell.spheres && <MetaItem label="Spheres" value={spell.spheres || ''} /> }
-          { spell.schools && <MetaItem label="Schools" value={spell.schools || ''} /> }
+          { spell.schoolList && spell.schoolList.length > 0 && <MetaItem label="Schools" value={<SchoolList schools={spell.schoolList} />} /> }
           { spell.range && <MetaItem label="Range" value={spell.range || ''} /> }
           <MetaItem label="Components" value={components} />
           { spell.duration && <MetaItem label="Duration" value={spell.duration || ''} /> }

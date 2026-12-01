@@ -82,8 +82,28 @@ body {
   width: 100%;
 }
 
+.filter-row {
+  flex-wrap: wrap;
+}
+
 .filter-row label {
   flex: 1;
+}
+
+/* On phones the school list gets its own line so long names like
+   "Conjuration/Summoning" are not cut off. */
+.filter-row .school-filter {
+  flex-basis: 100%;
+}
+
+@media (min-width: 600px) {
+  .filter-row {
+    flex-wrap: nowrap;
+  }
+
+  .filter-row .school-filter {
+    flex: 1.4;
+  }
 }
 
 h1 {
